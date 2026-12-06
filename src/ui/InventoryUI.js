@@ -2,9 +2,10 @@ import { WARDROBE, itemByValue, valueOf } from '../config/AppearanceConfig.js';
 import { levelFromXp, titleForLevel, tr } from '../systems/ProgressionSystem.js';
 import { drawFace } from './PlayerProfile.js';
 import { uiObj } from './strings.js';
+import { THEMES } from '../config/ThemeConfig.js';
 
 const hex = n => '#' + (n >>> 0).toString(16).padStart(6, '0');
-const TABS = ['blocks', 'wardrobe', 'profile'];
+const TABS = ['blocks', 'wardrobe', 'style', 'profile'];
 
 /**
  * Inventory (key I): Blocks (assign any block to the selected hotbar slot) · Wardrobe (customise your character; coins unlock
@@ -22,7 +23,7 @@ export class InventoryUI {
     document.body.appendChild(this.el);
     this.el.querySelector('.vx-x').addEventListener('click', () => this.toggle(false));
     this.el.addEventListener('click', e => { if (e.target === this.el) this.toggle(false); });
-    for (const e of ['appearance:change', 'hotbar:change', 'inventory:bought', 'xp:gain']) this.bus.on(e, () => { if (this.open) this.render(); });
+    for (const e of ['appearance:change', 'hotbar:change', 'inventory:bought', 'xp:gain', 'theme:change']) this.bus.on(e, () => { if (this.open) this.render(); });
     return this;
   }
   toggle(force, tab) {
@@ -43,7 +44,7 @@ export class InventoryUI {
       b.addEventListener('click', () => { this.tab = t; this.render(); }); nav.appendChild(b);
     }
     const sec = this.el.querySelector('section'); sec.innerHTML = '';
-    ({ blocks: () => this.#blocks(sec, I, lang), wardrobe: () => this.#wardrobe(sec, I, lang), profile: () => this.#profile(sec, I, L, lang) })[this.tab]();
+    ({ blocks: () => this.#blocks(sec, I, lang), wardrobe: () => this.#wardrobe(sec, I, lang), style: () => this.#style(sec, I, lang), profile: () => this.#profile(sec, I, L, lang) })[this.tab]();
   }
 
   /* ---- blocks ---- */
@@ -99,6 +100,20 @@ export class InventoryUI {
     wrap.appendChild(opts); sec.appendChild(wrap);
   }
   #flash(msg) { const n = document.createElement('div'); n.className = 'vx-flash'; n.textContent = msg; this.el.querySelector('.vx-sheet').appendChild(n); setTimeout(() => n.remove(), 1800); }
+
+  /* ---- visual style ---- */
+  #style(sec, I, lang) {
+    const hint = document.createElement('p'); hint.className = 'vx-dim'; hint.textContent = I.styleHint; sec.appendChild(hint);
+    const grid = document.createElement('div'), cur = this.save.data.theme; grid.className = 'vx-themes';
+    for (const th of THEMES) {
+      const b = document.createElement('button'); b.className = 'vx-theme' + (th.id === cur ? ' on' : ''); b.dataset.theme = th.id;
+      b.innerHTML = `<i></i><b></b><span></span>${th.id === cur ? '<u></u>' : ''}`;
+      b.querySelector('i').textContent = th.icon; b.querySelector('b').textContent = tr(th.name, lang); b.querySelector('span').textContent = tr(th.desc, lang);
+      if (th.id === cur) b.querySelector('u').textContent = I.styleActive;
+      b.addEventListener('click', () => this.engine.setTheme(th.id)); grid.appendChild(b);
+    }
+    sec.appendChild(grid);
+  }
 
   /* ---- profile ---- */
   #profile(sec, I, L, lang) {

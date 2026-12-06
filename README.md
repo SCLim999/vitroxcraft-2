@@ -306,6 +306,12 @@ in the ring courtyard. Ad Mode's guided tour now includes Campus 3.0 stops.
 **Rendering:** tree leaves sway in the wind, faces are shaded more strongly on the
 sun side, fog and draw distance open up as you fly higher, and chunks beyond the fog
 are skipped to keep draw calls down.
+## VitroxCraft 2 — multi-style visuals
+
+This repository continues [`vitroxcraft`](https://github.com/SCLim999/vitroxcraft) with a **visual theme system**: Premium Voxel (base), Modern Low Poly,
+Cartoon 3D, Cyberpunk and Fantasy, plus an **Adaptive** mode (default) that changes mood by place — labs turn cyberpunk, gardens fantasy, buildings
+realistic. Pick a style in the Backpack (`I`) → **Style**. Details: [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md).
+
 ## Phase 1 upgrade (quests · Computing Academy · inventory)
 
 - **Quests** (`J`/`Q`): main, side, daily, exploration, NPC and learning quests defined in `src/config/QuestConfig.js`; XP, coins, levels and achievements share one profile.
