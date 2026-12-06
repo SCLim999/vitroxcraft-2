@@ -2406,6 +2406,31 @@ function generate(){
       if(Math.hypot(x-DX,z-DZ)<DR+10) continue;          // 圆楼与雨棚周围留空
       tree(x,z);
     }
+    // ── ⑧b 效果图补全：圆楼正南的落客大平台 + 深色扇形雨棚，以及园区西侧的大型白色厂房 ──
+    {
+      // 落客平台：圆楼南侧一整片柏油（带白色分道线），向东接环岛、向南接停车场
+      for(let x=DX-22;x<=DX+22;x++) for(let z=DZ+DR+2;z<=DZ+DR+13;z++){
+        if(Math.hypot(x-DX,z-DZ)<=DR+1.5) continue;
+        clearAbove(x,z); set(x,3,z,B.ASPHALT);
+        if((x-DX)%5===0 && z>DZ+DR+4 && z<DZ+DR+12) set(x,3,z,B.WHITE);
+      }
+      // 深色扇形雨棚：正对圆楼南入口，钢柱 + 深灰顶，边缘一圈钢梁
+      for(let x=DX-14;x<=DX+14;x++) for(let z=DZ+DR-2;z<=DZ+DR+12;z++){
+        const r=Math.hypot(x-DX,z-DZ), a=Math.atan2(z-DZ,x-DX)*180/Math.PI;
+        if(r<=DR+0.6 || r>DR+10 || a<62 || a>118) continue;
+        const rim = r>DR+9 || a<65 || a>115;
+        set(x,3,z,B.TILE);
+        set(x,8,z, rim ? B.STEEL : (((x*2+z)%3===0) ? B.GRAY : B.STEEL));   // 深灰百叶顶
+        if(rim && (x+z)%4===0) for(let y=4;y<=7;y++) set(x,y,z,B.STEEL);
+      }
+      for(let x=DX-1;x<=DX+1;x++) for(let z=DZ+DR-1;z<=DZ+DR+1;z++) for(let y=4;y<=7;y++) set(x,y,z,B.AIR);   // 圆楼南入口
+      // 西侧大型厂房（效果图最左边的巨型白色体量）：6 层、光伏屋顶、东面主入口、北端装卸口
+      slab30(8,27,100,176,6,[{x0:27,x1:27,z0:124,z1:126,y1:6},{x0:27,x1:27,z0:150,z1:152,y1:6}]);
+      stairsZ(10,11,110,6);
+      for(let x=28;x<=29;x++) for(let z=123;z<=127;z++) if(get(x,3,z)===B.GRASS) set(x,3,z,B.PATH);
+      for(let x=28;x<=29;x++) for(let z=149;z<=153;z++) if(get(x,3,z)===B.GRASS) set(x,3,z,B.PATH);
+      for(let x=8;x<=27;x+=4) set(x,4,99,B.YELLOW);                                                   // 北端装卸口防撞柱
+    }
     // ── ⑨ 比例与景观精修：人行道、行道绿篱、路灯、成片大树、花坛、屋顶设备（让大体量建筑和人/树的尺度关系更自然）──
     {
       const freeGrass=(x,z)=>get(x,3,z)===B.GRASS && get(x,4,z)===B.AIR;
