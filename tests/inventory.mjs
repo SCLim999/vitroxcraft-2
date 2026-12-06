@@ -1,0 +1,31 @@
+// Browser tests for the inventory / wardrobe.   node tests/inventory.mjs
+import { launch, unlock } from './harness.mjs';
+const results = [];
+const check = (name, ok, detail = '') => { results.push(ok); console.log((ok ? 'PASS' : 'FAIL') + '  ' + name + (detail ? '  — ' + detail : '')); };
+const { page, errors, close } = await launch();
+await unlock(page);
+const ev = (fn, a) => page.evaluate(fn, a);
+await ev(() => document.getElementById('overlay').classList.add('hidden'));
+
+await ev(() => window.__test.svc().toggleInventory(true));
+check('inventory opens the inventory', await ev(() => !document.getElementById('vx-inventory').classList.contains('hidden')));
+check('block grid renders icons', await ev(() => document.querySelectorAll('#vx-inventory .vx-block').length >= 15));
+await ev(() => document.querySelectorAll('#vx-inventory .vx-slot')[2].click());
+await ev(() => document.querySelectorAll('#vx-inventory .vx-block')[5].click());
+check('assigning a block changes the hotbar', await ev(() => { const s = window.__test.svc(); return s.inventory.hotbar()[2] === s.save.data.hotbar[2] && s.save.data.hotbar[2] !== 4; }));
+await ev(() => document.querySelectorAll('#vx-inventory nav .vx-tab')[1].click());
+check('wardrobe shows swatches', await ev(() => document.querySelectorAll('#vx-inventory .vx-sw').length >= 8));
+const before = await ev(() => window.__test.svc().save.data.appearance.shirt);
+await ev(() => { const sw = [...document.querySelectorAll('#vx-inventory .vx-sw:not(.locked)')]; sw.find(b => !b.classList.contains('on') && b.style.background).click(); });
+check('free colour equips', await ev(b => window.__test.svc().save.data.appearance.shirt !== b, before));
+check('locked item refused without coins', await ev(() => { const s = window.__test.svc(); const l = document.querySelector('#vx-inventory .vx-sw.locked'); if (!l) return true; const c = s.progression.coins; l.click(); return s.progression.coins === c; }));
+await ev(() => document.querySelectorAll('#vx-inventory nav .vx-tab')[2].click());
+check('profile tab shows stats', await ev(() => document.querySelectorAll('#vx-inventory .vx-stat').length === 9));
+await ev(() => window.__test.svc().toggleInventory(false));
+check('toggle closes it', await ev(() => document.getElementById('vx-inventory').classList.contains('hidden')));
+await ev(() => window.__test.svc().toggleInventory(true)); await ev(() => window.__test.svc().closeTopPanel('Escape'));
+check('Esc closes it', await ev(() => document.getElementById('vx-inventory').classList.contains('hidden')));
+check('no page errors', errors.length === 0, errors.join(' | '));
+await close();
+console.log(`\n${results.filter(Boolean).length}/${results.length} passed`);
+process.exit(results.every(Boolean) ? 0 : 1);
