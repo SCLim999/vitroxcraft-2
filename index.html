@@ -2227,7 +2227,7 @@ function generate(){
       for(let z=183;z>=118;z-=0.5) push(56,z,0,-1);
       for(let a=180;a<=270;a+=1.5){ const r=a*Math.PI/180; push(78+22*Math.cos(r),118+22*Math.sin(r),-Math.sin(r),Math.cos(r)); }
       for(let x=78.5;x<=130;x+=0.5) push(x,96,1,0);
-      const Lend=pts[pts.length-1].s, HW=8, ST=5;
+      const Lend=pts[pts.length-1].s, HW=10, ST=5;      // 翼楼更宽：每级退台 3 格深
       const nAt=(x,z)=>{                                // 该格覆盖几层（内侧每层退 2 格形成退台）
         let best=null, bd=1e9;
         for(const q of pts){ const d=(x-q.x)**2+(z-q.z)**2; if(d<bd){ bd=d; best=q; } }
@@ -2236,7 +2236,7 @@ function generate(){
         const sd=(x-best.x)*(-best.dz)+(z-best.z)*best.dx;   // >0 = 内侧（东/南）
         const hw=HW*Math.min(1,best.s/14);                    // 南端收成尖角
         if(sd<-hw || sd>hw) return 0;
-        return Math.max(0, Math.min(ST, Math.floor((hw-sd)/2)+1));
+        return Math.max(0, Math.min(ST, Math.floor((hw-sd)/3)+1));
       };
       const X0=46,X1=140,Z0=86,Z1=186;
       const N=new Map(); const key=(x,z)=>x+','+z;
@@ -2259,7 +2259,7 @@ function generate(){
         if(lowNb>=n && x%7===0 && z%7===0) for(let s2=0;s2<n;s2++) placeLamp(x+0.5,3+s2*4+3.3,z+0.5);
       }
       // 出入口：西翼内侧（朝圆楼）、西翼外侧（朝停车场）、北翼内侧、北翼外侧（朝步行道）
-      doorway(63,65,139,141); doorway(47,49,121,123); doorway(104,106,103,105); doorway(100,102,87,89);
+      doorway(65,67,135,137); doorway(45,47,121,123); doorway(104,106,105,107); doorway(100,102,85,87);
       stairsZ(52,53,150,ST);
     }
     // ── ② 混凝土楼梯塔（竖向玻璃细缝），立在弧楼内侧草坪上 ──
@@ -2273,10 +2273,10 @@ function generate(){
 
     // ── ③ 中央圆楼：环形 5 层，中心是露天圆形庭院（内圈玻璃幕墙）；外立面首层玻璃 + 白色基座、上部木色竖向百叶，
     //       屋顶外圈绿篱 + 白色步道 + 草坪环，内圈玻璃栏杆俯瞰庭院 ──
-    const DX=114, DZ=142, DR=15, DRI=6, DST=5, DTOP=3+DST*4;
+    const DX=102, DZ=136, DR=18, DRI=8, DST=5, DTOP=3+DST*4;      // 圆楼更大、更靠近弧楼拐角（参照效果图：圆楼嵌在弧楼内侧）
     {
       const inside=(x,z)=>{ const r=Math.hypot(x-DX,z-DZ); return r<=DR+0.4 && r>=DRI; };
-      volume(DX-DR-1,DX+DR+1,DZ-DR-1,DZ+DR+1,inside,DST,()=>{},[124,125,137,143]);
+      volume(DX-DR-1,DX+DR+1,DZ-DR-1,DZ+DR+1,inside,DST,()=>{},[DX+10,DX+11,DZ-5,DZ+1]);
       for(let x=DX-DR-1;x<=DX+DR+1;x++) for(let z=DZ-DR-1;z<=DZ+DR+1;z++){
         if(!inside(x,z)) continue;
         const r=Math.hypot(x-DX,z-DZ);
@@ -2302,7 +2302,7 @@ function generate(){
       doorway(DX-1,DX+1,DZ-DRI-1,DZ-DRI+1);
       doorway(DX-1,DX+1,DZ-DR-1,DZ-DR+1);              // 北门（朝楼梯塔 / 弧楼）
       doorway(DX-DR-1,DX-DR+1,DZ-1,DZ+1);              // 西门（朝弧楼西翼）
-      stairsZ(124,125,138,DST);
+      stairsZ(DX+10,DX+11,DZ-4,DST);
       // 东南方向的扇形玻璃雨棚
       for(let x=DX;x<=DX+DR+10;x++) for(let z=DZ;z<=DZ+DR+10;z++){
         const r=Math.hypot(x-DX,z-DZ), a=Math.atan2(z-DZ,x-DX)*180/Math.PI;
@@ -2326,6 +2326,10 @@ function generate(){
     road(RBX+6,156,RBZ-2,RBZ+2);
 
     // ── ④ 白色办公楼 A（6 层）与 B（5 层，屋顶光伏 + 绿化边），三楼连廊相接 ──
+    // 圆楼与办公楼 A 之间的 4 层连接楼（效果图里这里是紧挨着的白色楼群，不是大片草坪）
+    slab30(124,136,112,132,4,[{x0:124,x1:124,z0:121,z1:123,y1:6},{x0:136,x1:136,z0:121,z1:123,y1:6}]);
+    stairsZ(126,127,115,4);
+    for(let x=121;x<=123;x++) for(let z=121;z<=123;z++) if(get(x,3,z)===B.GRASS) set(x,3,z,B.PATH);   // 圆楼东侧 → 连接楼西门
     slab30(138,162,100,122,6,[{x0:148,x1:150,z0:122,z1:122,y1:6},{x0:148,x1:150,z0:100,z1:100,y1:6}]);
     stairsZ(139,140,103,6);
     slab30(172,200,114,142,5,[{x0:184,x1:186,z0:142,z1:142,y1:6},{x0:172,x1:172,z0:126,z1:128,y1:6}]);
@@ -2364,10 +2368,10 @@ function generate(){
     slab30(163,167,86,98,3,[{x0:163,x1:163,z0:91,z1:93,y1:6}]);
     for(let z=91;z<=93;z++) for(let y=4;y<=6;y++){ set(167,y,z,B.AIR); set(168,y,z,B.AIR); }
     // 弧楼与圆楼之间草坪上的长条形景观水池（石砌边 + 两排喷泉柱）
-    for(let x=72;x<=92;x++) for(let z=148;z<=154;z++){
-      const rim=(x===72||x===92||z===148||z===154);
+    for(let x=66;x<=86;x++) for(let z=158;z<=164;z++){
+      const rim=(x===66||x===86||z===158||z===164);
       set(x,3,z, rim ? B.STONE : B.WATER); if(!rim) set(x,2,z,B.STONE);
-      if(!rim && z===151 && x%4===0) set(x,4,z,B.WHITE);
+      if(!rim && z===161 && x%4===0) set(x,4,z,B.WHITE);
     }
 
     // ── ⑥ 玻璃车棚（东侧，钢柱 + 玻璃顶，下面停车）──
@@ -2391,8 +2395,8 @@ function generate(){
     // ── ⑧ 园区步道与绿化 ──
     walk(100,102,85,86);                                  // 林荫步行道 → 弧楼北门
     walk(148,150,85,99);                                  // 林荫步行道 → 办公楼 A 北门
-    walk(104,106,106,119); walk(104,115,118,120); walk(113,115,120,DZ-DR-2);   // 弧楼北翼内门 → 楼梯塔旁 → 圆楼北门
-    walk(66,DX-DR-2,139,141);                             // 弧楼西翼内门 → 圆楼西门
+    walk(104,106,108,109); walk(DX-1,106,108,110); walk(DX-1,DX+1,108,DZ-DR-2);   // 弧楼北翼内门 → 圆楼北门
+    walk(68,DX-DR-2,135,137);                             // 弧楼西翼内门 → 圆楼西门
     walk(148,150,123,152); walk(136,150,153,155);         // 办公楼 A 南门 → 雨棚
     walk(184,186,143,149);                                // 办公楼 B 南门 → 车棚
     for(let x=44;x<=46;x++) for(let z=121;z<=123;z++) if(get(x,3,z)===B.GRASS) set(x,3,z,B.PATH);
