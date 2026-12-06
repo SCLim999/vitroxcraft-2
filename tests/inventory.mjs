@@ -19,7 +19,7 @@ const before = await ev(() => window.__test.svc().save.data.appearance.shirt);
 await ev(() => { const sw = [...document.querySelectorAll('#vx-inventory .vx-sw:not(.locked)')]; sw.find(b => !b.classList.contains('on') && b.style.background).click(); });
 check('free colour equips', await ev(b => window.__test.svc().save.data.appearance.shirt !== b, before));
 check('locked item refused without coins', await ev(() => { const s = window.__test.svc(); const l = document.querySelector('#vx-inventory .vx-sw.locked'); if (!l) return true; const c = s.progression.coins; l.click(); return s.progression.coins === c; }));
-await ev(() => document.querySelectorAll('#vx-inventory nav .vx-tab')[2].click());
+await ev(() => document.querySelectorAll('#vx-inventory nav .vx-tab')[3].click());
 check('profile tab shows stats', await ev(() => document.querySelectorAll('#vx-inventory .vx-stat').length === 9));
 await ev(() => window.__test.svc().toggleInventory(false));
 check('toggle closes it', await ev(() => document.getElementById('vx-inventory').classList.contains('hidden')));

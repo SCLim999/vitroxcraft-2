@@ -1,3 +1,4 @@
+import { THEME_IDS } from '../config/ThemeConfig.js';
 import { STORAGE } from '../config/GameConfig.js';
 
 /** localStorage with guards (private mode / blocked storage must never crash the game) and an in-memory fallback. */
@@ -30,6 +31,7 @@ export function defaultProfile() {
     daily: { date: '', ids: [] },
     appearance: { shirt: 0x0074ba, skin: 0xf0c8a0, hair: 0x4a3220, style: 'm', acc: 'none' },
     hotbar: null,
+    theme: 'adaptive',
     inventory: { owned: {} },     // cosmetics bought with coins: 'slot:id' -> timestamp
     stats: { playSeconds: 0 },
     legacyPending: null,     // read-once data from pre-progression saves
@@ -49,7 +51,7 @@ export class SaveSystem {
     let raw = null;
     try { raw = JSON.parse(this.storage.getItem(this.key) || 'null'); } catch (e) { raw = null; }
     if (raw && typeof raw === 'object' && raw.v === SCHEMA_VERSION) {
-      return { ...defaultProfile(), ...raw, daily: { ...defaultProfile().daily, ...(raw.daily || {}) },
+      return { ...defaultProfile(), ...raw, theme: THEME_IDS.includes(raw.theme) ? raw.theme : 'adaptive', daily: { ...defaultProfile().daily, ...(raw.daily || {}) },
                appearance: { ...defaultProfile().appearance, ...(raw.appearance || {}) },
                inventory: { ...defaultProfile().inventory, ...(raw.inventory || {}) },
                stats: { ...defaultProfile().stats, ...(raw.stats || {}) } };
