@@ -2402,6 +2402,58 @@ function generate(){
       if(Math.hypot(x-DX,z-DZ)<DR+10) continue;          // 圆楼与雨棚周围留空
       tree(x,z);
     }
+    // ── ⑨ 比例与景观精修：人行道、行道绿篱、路灯、成片大树、花坛、屋顶设备（让大体量建筑和人/树的尺度关系更自然）──
+    {
+      const freeGrass=(x,z)=>get(x,3,z)===B.GRASS && get(x,4,z)===B.AIR;
+      const nearSolid=(x,z,r,y0=4,y1=9)=>{ for(let dx=-r;dx<=r;dx++) for(let dz=-r;dz<=r;dz++) for(let y=y0;y<=y1;y++) if(get(x+dx,y,z+dz)!==B.AIR) return true; return false; };
+      // 大树：粗树干 + 三层分层树冠，高度约为普通树的两倍，与 5–6 层的大楼比例相称
+      const bigTree=(x,z)=>{
+        if(!freeGrass(x,z) || nearSolid(x,z,4)) return false;
+        const h=8+Math.floor(dr()*4), r0=3+(dr()<0.35?1:0), top=3+h;
+        for(let y=4;y<=top;y++) set(x,y,z,B.LOG);
+        for(const [dx,dz] of [[1,0],[0,1],[1,1]]) if(freeGrass(x+dx,z+dz)) for(let y=4;y<=5;y++) set(x+dx,y,z+dz,B.LOG);   // 树根加粗（只加粗到两格高）
+        for(let dy=-3;dy<=2;dy++){
+          const r=dy<=-2 ? r0-1 : dy<=0 ? r0 : dy===1 ? r0-1 : r0-2;
+          for(let dx=-r;dx<=r;dx++) for(let dz=-r;dz<=r;dz++){
+            const d=Math.abs(dx)+Math.abs(dz)+(dy<0?0:Math.abs(dy));
+            if(d>r+1 || (dx===0&&dz===0&&dy<=0)) continue;
+            if(d===r+1 && dr()<0.55) continue;
+            if(get(x+dx,top+dy,z+dz)===B.AIR) set(x+dx,top+dy,z+dz,B.LEAF);
+          }
+        }
+        return true;
+      };
+      // 1) 沿四条环路内侧：2 格宽人行道 + 每隔几格一丛矮绿篱，每 14 格一盏路灯（北侧不做，已有林荫步行道）
+      const side=(x0,x1,z0,z1,hedgeAt)=>{ for(let x=x0;x<=x1;x++) for(let z=z0;z<=z1;z++) if(freeGrass(x,z)) set(x,3,z,B.PATH); if(hedgeAt) hedgeAt(); };
+      side(RX0+7,RX1-7,RZ1-8,RZ1-7); side(RX0+7,RX0+8,RZ0+8,RZ1-8); side(RX1-8,RX1-7,RZ0+8,RZ1-8);
+      for(let x=RX0+9;x<=RX1-9;x++) if(x%9<6 && freeGrass(x,RZ1-9)) set(x,4,RZ1-9,B.LEAF);
+      for(let z=RZ0+13;z<=RZ1-12;z++) if(z%9<6){ if(freeGrass(RX1-9,z)) set(RX1-9,4,z,B.LEAF); }
+      for(let x=RX0+14;x<=RX1-14;x+=14) lampPost(x,RZ1-7);
+      for(let z=RZ0+16;z<=RZ1-14;z+=14){ lampPost(RX1-7,z); }
+      // 2) 成片大树：8 个林丛（每丛最多 6 棵），再零星 14 棵孤植大树
+      for(let g=0;g<8;g++){
+        const gx=RX0+14+Math.floor(dr()*(RX1-RX0-28)), gz=RZ0+18+Math.floor(dr()*(RZ1-RZ0-34));
+        if(Math.hypot(gx-DX,gz-DZ)<DR+12) continue;
+        for(let k=0,tries=0;k<6 && tries<24;tries++){ const x=gx+Math.floor((dr()-0.5)*18), z=gz+Math.floor((dr()-0.5)*18); if(bigTree(x,z)) k++; }
+      }
+      for(let i=0,tries=0;i<14 && tries<200;tries++){ const x=RX0+10+Math.floor(dr()*(RX1-RX0-20)), z=RZ0+14+Math.floor(dr()*(RZ1-RZ0-24)); if(Math.hypot(x-DX,z-DZ)<DR+10) continue; if(bigTree(x,z)) i++; }
+      // 3) 花坛：落客环岛旁、圆楼东南入口、办公楼南门前各一块，红/黄/粉相间，外圈石砌边
+      for(const [fx,fz,w,h] of [[141,160,6,3],[128,160,5,3],[150,156,7,3],[96,150,5,5],[134,118,4,6]]){
+        for(let x=fx-1;x<=fx+w;x++) for(let z=fz-1;z<=fz+h;z++){
+          if(!freeGrass(x,z)) continue;
+          const edge=(x===fx-1||x===fx+w||z===fz-1||z===fz+h);
+          set(x,3,z, edge ? B.STONE : ((x*2+z*3)%3===0 ? B.RED : (x+z)%2 ? B.YELLOW : B.BLOSSOM));
+        }
+      }
+      // 4) 办公楼 / 研究厂房 平屋顶上的设备间（空调机组 + 冷却塔），让屋顶有尺度感
+      const roofBox=(x,z,w,d,h)=>{
+        let y=SY-1; while(y>3 && get(x,y,z)===B.AIR) y--;
+        const base=y; if(get(x,base,z)!==B.WHITE) return;
+        for(let dx=0;dx<w;dx++) for(let dz=0;dz<d;dz++) if(get(x+dx,base,z+dz)!==B.WHITE || get(x+dx,base+1,z+dz)!==B.AIR) return;
+        for(let dx=0;dx<w;dx++) for(let dz=0;dz<d;dz++) for(let k=1;k<=h;k++) set(x+dx,base+k,z+dz, k===h ? B.STEEL : B.GRAY);
+      };
+      for(const [x,z] of [[142,104],[146,116],[154,106],[156,118],[144,110],[176,118],[184,122],[192,128],[180,134],[196,118]]) roofBox(x,z,3,2,2);
+    }
     // 西南角的三角形草坪：一圈矮绿篱
     for(let x=46;x<=60;x++) if(get(x,3,RZ1-8)===B.GRASS && get(x,4,RZ1-8)===B.AIR) set(x,4,RZ1-8,B.LEAF);
   }finally{ ZOFF = 0; }
